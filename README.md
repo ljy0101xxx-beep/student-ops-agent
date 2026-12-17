@@ -8,6 +8,8 @@ Agent 负责分类分流（直接答复 / 需补材料 / 转人工）、起草�
 - 完整方案（业务、架构、评测、里程碑、取舍与风险）：**[项目书.md](./项目书.md)**
 - 主业务图：`src/email_assistant/student_ops_assistant.py`（在 LangGraph Studio 里选 `student_ops_assistant`）
 
+**仓库地址：** https://github.com/ljy0101xxx-beep/student-ops-agent
+
 ## 这个项目改自哪里
 
 上游是 [langchain-ai/agents-from-scratch](https://github.com/langchain-ai/agents-from-scratch)，一份「邮件助理」的分步教程。
