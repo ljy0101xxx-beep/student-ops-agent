@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>学生事务工单审批台</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card: #fff;
+    --line: #e3e6ea;
+    --text: #1f2329;
+    --muted: #6b7280;
+    --blue: #2563eb;
+    --green: #0f9d58;
+    --amber: #b45309;
+    --red: #b91c1c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--text);
+    background: var(--bg);
+  }
+  header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 20px; background: var(--card); border-bottom: 1px solid var(--line);
+  }
+  header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+  .tag {
+    font-size: 12px; padding: 2px 8px; border-radius: 999px;
+    background: #eef2ff; color: #3730a3; border: 1px solid #dbe1ff;
+  }
+  .spacer { flex: 1; }
+  button {
+    font: inherit; cursor: pointer; border-radius: 6px;
+    border: 1px solid var(--line); background: #fff; padding: 6px 12px; color: var(--text);
+  }
+  button:hover { border-color: #c9cdd4; }
+  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  button.danger { color: var(--red); border-color: #f3c6c6; background: #fff7f7; }
+  button.ghost { background: transparent; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  main { display: grid; grid-template-columns: 320px 1fr; gap: 16px; padding: 16px 20px; align-items: start; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+  .panel h2 { font-size: 13px; margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--line); color: var(--muted); font-weight: 600; }
+  #list { padding: 6px; }
+  .item { padding: 10px 12px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .item:hover { background: #f7f8fa; }
+  .item.active { border-color: #c7d2fe; background: #f5f7ff; }
+  .item .subject { font-weight: 600; }
+  .item .meta { font-size: 12px; color: var(--muted); display: flex; gap: 8px; margin-top: 2px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+  .dot.new { background: #9ca3af; }
+  .dot.pending { background: #f59e0b; }
+  .dot.handoff { background: #ef4444; }
+  .dot.done { background: var(--green); }
+  .dot.running { background: var(--blue); }
+  #detail { padding: 0; }
+  .detail-head { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .detail-head h3 { margin: 0 0 4px; font-size: 16px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .badges { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .badge { font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); }
+  .badge.blue { color: #1d4ed8; background: #eff6ff; border-color: #bfdbfe; }
+  .badge.amber { color: var(--amber); background: #fffbeb; border-color: #fde68a; }
+  .badge.red { color: var(--red); background: #fef2f2; border-color: #fecaca; }
+  .badge.green { color: #047857; background: #ecfdf5; border-color: #a7f3d0; }
+  .body-text { padding: 12px 16px; border-bottom: 1px solid var(--line); white-space: pre-wrap; }
+  .section { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .section:last-child { border-bottom: none; }
+  .section h4 { margin: 0 0 10px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .approve { border: 1px solid #fde68a; background: #fffdf5; border-radius: 8px; padding: 12px; }
+  .approve .action { font-weight: 600; color: var(--amber); margin-bottom: 6px; }
+  .approve pre { margin: 6px 0 10px; background: #fff; border: 1px solid var(--line); border-radius: 6px;
+    padding: 8px; font-size: 12px; white-space: pre-wrap; max-height: 140px; overflow: auto; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
+  input[type=text], textarea {
+    width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line);
+    border-radius: 6px; background: #fff; color: var(--text);
+  }
+  textarea { min-height: 96px; resize: vertical; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .kv { display: grid; grid-template-columns: 140px 1fr; gap: 4px 10px; font-size: 12px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
+  .timeline { display: flex; flex-direction: column; gap: 8px; }
+  .msg { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fcfcfd; }
+  .msg .who { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .msg .content { white-space: pre-wrap; font-size: 13px; }
+  .msg.tool { background: #f8fafc; }
+  .msg.tool .content { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: #334155; }
+  .call { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: #1d4ed8; }
+  .memory { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .memory pre {
+    margin: 0; background: #fbfbfc; border: 1px solid var(--line); border-radius: 6px;
+    padding: 8px; font-size: 12px; max-height: 220px; overflow: auto; white-space: pre-wrap;
+  }
+  .flash { animation: flash 1.4s ease; }
+  @keyframes flash { 0% { background: #fef9c3; } 100% { background: #fbfbfc; } }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .chip { font-size: 11px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; color: var(--muted); }
+  .hint { font-size: 12px; color: var(--muted); }
+  .empty { padding: 40px 16px; text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>学生事务工单审批台</h1>
+  <span class="tag" id="model-tag">模型：-</span>
+  <span class="tag" id="user-tag">教务老师：-</span>
+  <div class="spacer"></div>
+  <button class="ghost" id="reset">重置全部状态</button>
+</header>
+
+<main>
+  <aside class="panel">
+    <h2>工单列表</h2>
+    <div id="list"></div>
+  </aside>
+
+  <section class="panel" id="detail">
+    <div class="empty">选择左侧工单开始</div>
+  </section>
+</main>
+
+<script>
+const STATE_TEXT = { new: "待处理", pending: "待审批", handoff: "转人工", running: "处理中", done: "已归档" };
+const CLASS_TEXT = { direct_reply: "可直接答复", need_more_info: "需补材料", handoff: "转人工", ignore: "忽略归档" };
+const CLASS_COLOR = { direct_reply: "green", need_more_info: "amber", handoff: "red", ignore: "blue" };
+const ACTION_TEXT = {
+  send_reply_to_student: "给学生回信",
+  submit_scholarship_application: "提交奖学金申请",
+  request_enrollment_certificate: "提交在读证明办理",
+  create_repair_ticket: "创建宿舍报修单",
+  Question: "向教务老师提问",
+};
+const ROLE_TEXT = { human: "工单指令", ai: "助手", tool: "工具返回" };
+
+let currentId = null;
+let lastMemory = null;
+
+async function api(path, options) {
+  const res = await fetch(path, options);
+  if (!res.ok) throw new Error((await res.text()) || res.status);
+  return res.json();
+}
+
+function el(html) {
+  const tpl = document.createElement("template");
+  tpl.innerHTML = html.trim();
+  return tpl.content.firstElementChild;
+}
+
+function esc(text) {
+  return String(text == null ? "" : text)
+    .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+async function refreshList() {
+  const tickets = await api("/api/tickets");
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+  for (const t of tickets) {
+    const node = el(`
+      <div class="item ${t.ticket_id === currentId ? "active" : ""}" data-id="${t.ticket_id}">
+        <div class="subject">${esc(t.subject)}</div>
+        <div class="meta">
+          <span><span class="dot ${t.status}"></span>${STATE_TEXT[t.status] || t.status}</span>
+          <span>${esc(t.classification ? (CLASS_TEXT[t.classification] || t.classification) : "")}</span>
+        </div>
+        <div class="meta"><span>${esc(t.ticket_id)}</span><span>${esc(t.student)}</span></div>
+      </div>`);
+    node.addEventListener("click", () => selectTicket(t.ticket_id));
+    list.appendChild(node);
+  }
+}
+
+function renderMessages(messages) {
+  const box = el(`<div class="timeline"></div>`);
+  for (const m of messages) {
+    const who = ROLE_TEXT[m.role] || m.role;
+    const cls = m.role === "tool" ? "msg tool" : "msg";
+    let inner = "";
+    if (m.content && m.content.trim()) inner += `<div class="content">${esc(m.content)}</div>`;
+    for (const call of m.tool_calls || []) {
+      inner += `<div class="call">→ ${esc(call.name)}(${esc(JSON.stringify(call.args))})</div>`;
+    }
+    if (!inner) inner = `<div class="content muted">（空）</div>`;
+    box.appendChild(el(`<div class="${cls}"><div class="who">${esc(who)}</div>${inner}</div>`));
+  }
+  return box;
+}
+
+function renderPending(detail) {
+  const p = detail.pending;
+  const box = el(`<div class="section"></div>`);
+  if (!p) {
+    const text = detail.status === "new" ? "尚未处理，点击下方按钮开始"
+      : detail.status === "done" ? "已归档，没有待审批动作" : "处理中";
+    box.appendChild(el(`<div class="hint">${text}</div>`));
+    return box;
+  }
+
+  const allow = p.config || {};
+  const args = p.args || {};
+  const isReply = p.action === "send_reply_to_student";
+  const label = ACTION_TEXT[p.action] || p.action;
+
+  const fields = [];
+  const fieldHtml = [];
+  for (const [key, value] of Object.entries(args)) {
+    if (isReply && key === "content") {
+      fieldHtml.push(`<label>回信正文（可改）</label><textarea id="f-content">${esc(value)}</textarea>`);
+      fields.push({ key, id: "f-content" });
+    } else if (isReply && key === "subject") {
+      fieldHtml.push(`<label>主题（可改）</label><input type="text" id="f-subject" value="${esc(value)}" />`);
+      fields.push({ key, id: "f-subject" });
+    } else {
+      fieldHtml.push(`<div>${esc(key)}</div><div>${esc(JSON.stringify(value))}</div>`);
+    }
+  }
+  box.appendChild(el(`
+    <div class="approve">
+      <div class="action">待审批：${esc(label)}（${esc(p.action)}）</div>
+      <div class="hint">${p.is_handoff ? "转人工：助理建议交给老师处理，可给处理口径或直接归档" : "写操作执行前必须由老师确认"}</div>
+      <pre>${esc(p.description)}</pre>
+      <div class="kv">${fieldHtml.join("")}</div>
+      <label>给助理的修改意见（选填，填了就走「回复意见」）</label>
+      <textarea id="f-feedback" placeholder="例如：回信要写清材料交到哪个窗口，并给出 5 个工作日时限"></textarea>
+      <div class="actions">
+        <button class="primary" id="btn-accept" ${allow.allow_accept === false ? "disabled" : ""}>同意执行</button>
+        <button id="btn-edit" ${allow.allow_edit === false ? "disabled" : ""}>保存修改后执行</button>
+        <button class="danger" id="btn-ignore" ${allow.allow_ignore === false ? "disabled" : ""}>驳回/归档</button>
+        <button id="btn-response" ${allow.allow_respond === false ? "disabled" : ""}>回复意见让助理重写</button>
+      </div>
+    </div>`));
+
+  box.querySelector("#btn-accept").addEventListener("click", () => act("accept"));
+  box.querySelector("#btn-edit").addEventListener("click", () => {
+    const edited = {};
+    for (const field of fields) edited[field.key] = box.querySelector("#" + field.id).value;
+    act("edit", edited);
+  });
+  box.querySelector("#btn-ignore").addEventListener("click", () => act("ignore"));
+  box.querySelector("#btn-response").addEventListener("click", () => {
+    const feedback = box.querySelector("#f-feedback").value.trim();
+    if (!feedback) { alert("请先填写修改意见"); return; }
+    act("response", feedback);
+  });
+  return box;
+}
+
+function renderMemory(memory) {
+  const box = el(`<div class="section"><h4>记忆（按 user_id 隔离）</h4>
+    <div class="memory">
+      <div><div class="hint">分流偏好 triage_preferences</div><pre id="m-triage"></pre></div>
+      <div><div class="hint">起草偏好 draft_preferences</div><pre id="m-draft"></pre></div>
+    </div>
+    <div class="chips" id="m-ledger"></div></div>`);
+
+  const triage = box.querySelector("#m-triage");
+  const draft = box.querySelector("#m-draft");
+  triage.textContent = memory.triage_preferences || "（空）";
+  draft.textContent = memory.draft_preferences || "（空）";
+
+  if (lastMemory) {
+    if (lastMemory.triage_preferences !== memory.triage_preferences) triage.classList.add("flash");
+    if (lastMemory.draft_preferences !== memory.draft_preferences) draft.classList.add("flash");
+  }
+
+  const chips = box.querySelector("#m-ledger");
+  if (!memory.ledger.length) chips.appendChild(el(`<span class="chip">幂等账本：暂无执行记录</span>`));
+  for (const entry of memory.ledger) {
+    chips.appendChild(el(`<span class="chip">账本 · ${esc(entry.tool)} · ${esc(entry.tool_call_id.slice(0, 14))}</span>`));
+  }
+  return box;
+}
+
+function render(detail) {
+  const node = document.getElementById("detail");
+  node.innerHTML = "";
+  const t = detail.ticket;
+
+  node.appendChild(el(`
+    <div class="detail-head">
+      <h3>${esc(t.subject)}</h3>
+      <div class="muted">${esc(t.ticket_id)} · ${esc(t.channel)} · ${esc(t.student_name)}（${esc(t.student_id)}）</div>
+      <div class="badges">
+        <span class="badge blue">状态：${STATE_TEXT[detail.status] || detail.status}</span>
+        ${detail.classification ? `<span class="badge ${CLASS_COLOR[detail.classification] || "blue"}">分流：${CLASS_TEXT[detail.classification] || detail.classification}</span>` : ""}
+        <span class="badge">模型：${esc(detail.model)}</span>
+      </div>
+    </div>`));
+
+  node.appendChild(el(`<div class="body-text">${esc(t.body)}</div>`));
+
+  if (detail.status === "new") {
+    const box = el(`<div class="section"><div class="hint">这张工单还没处理。注入工单后，Agent 会先分流，再起草或填表。</div>
+      <div class="actions"><button class="primary" id="btn-run">开始处理这张工单</button></div></div>`);
+    box.querySelector("#btn-run").addEventListener("click", runTicket);
+    node.appendChild(box);
+  } else {
+    node.appendChild(renderPending(detail));
+  }
+
+  node.appendChild(el(`<div class="section"><h4>处理过程</h4></div>`));
+  node.lastChild.appendChild(renderMessages(detail.messages));
+  node.appendChild(renderMemory(detail.memory));
+
+  lastMemory = detail.memory;
+  document.getElementById("model-tag").textContent = "模型：" + detail.model;
+  document.getElementById("user-tag").textContent = "教务老师：" + detail.user_id;
+}
+
+async function selectTicket(id) {
+  currentId = id;
+  await refreshList();
+  const detail = await api(`/api/tickets/${id}`);
+  lastMemory = null;
+  render(detail);
+}
+
+async function runTicket() {
+  const detail = await api(`/api/tickets/${currentId}/run`, { method: "POST" });
+  lastMemory = null;
+  render(detail);
+  refreshList();
+}
+
+async function act(type, args) {
+  try {
+    const detail = await api(`/api/tickets/${currentId}/resume`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type, args: args === undefined ? null : args }),
+    });
+    render(detail);
+    refreshList();
+  } catch (err) {
+    alert("操作失败：" + err.message);
+  }
+}
+
+document.getElementById("reset").addEventListener("click", async () => {
+  await api("/api/reset", { method: "POST" });
+  lastMemory = null;
+  if (currentId) await selectTicket(currentId);
+  await refreshList();
+});
+
+refreshList().then(() => selectTicket("T-1001"));
+</script>
+</body>
+</html>
